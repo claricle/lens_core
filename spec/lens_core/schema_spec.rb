@@ -39,12 +39,12 @@ RSpec.describe LensCore::Schema do
         defs = schema_hash["$defs"]
 
         expect(schema_hash["required"])
-          .to match_array(LensCore::Report::MEMBERS - ["timestamp"])
+          .to match_array(LensCore::Report::MEMBERS - %w[timestamp conversion])
         expect(defs.dig("diagnostic",
                         "required")).to match_array(%w[severity kind
                                                        requirement_id message])
         expect(defs.dig("diagnostic", "properties").keys)
-          .to eq(LensCore::Diagnostic::MEMBERS + ["disposition"])
+          .to eq(LensCore::Diagnostic::MEMBERS)
         expect(defs.dig("citation", "required")).to eq(["uri"])
         expect(defs.dig("producer", "required")).to match_array(LensCore::Producer::MEMBERS)
         expect(defs.dig("profile", "required")).to match_array(LensCore::Profile::MEMBERS)
@@ -90,9 +90,11 @@ RSpec.describe LensCore::Schema do
         report = LensCore::Parsers::Json.parse(bytes)
 
         expect(schemer.validate(ledger).to_a).to be_empty
-        expect(report.extensions["conversion"]).to eq(ledger["conversion"])
-        expect(report.diagnostics.first.extensions["disposition"])
-          .to eq("dropped")
+        expect(report.conversion.to_h).to eq(ledger["conversion"])
+        expect(report.diagnostics.first.disposition).to eq("dropped")
+        expect(report.extensions).not_to have_key("conversion")
+        expect(report.diagnostics.first.extensions)
+          .not_to have_key("disposition")
         expect(LensCore::Renderers::Json.render(report).b).to eq(bytes)
       end
 
@@ -300,6 +302,19 @@ RSpec.describe LensCore::Schema do
         "missing valid" => ->(d) { d.delete("valid") },
         "missing summary" => ->(d) { d.delete("summary") },
         "missing diagnostics" => ->(d) { d.delete("diagnostics") },
+        "null conversion" => ->(d) { d["conversion"] = nil },
+        "conversion without source_format" => ->(d) {
+          d["conversion"] = { "target_format" => "svg" }
+        },
+        "empty target_format" => ->(d) {
+          d["conversion"] = { "source_format" => "emf", "target_format" => "" }
+        },
+        "null disposition" => ->(d) {
+          d["diagnostics"][0]["disposition"] = nil
+        },
+        "unknown disposition" => ->(d) {
+          d["diagnostics"][0]["disposition"] = "lost"
+        },
         "unsupported schema_version" => ->(d) { d["schema_version"] = 2 },
         "string schema_version" => ->(d) { d["schema_version"] = "1" },
         "non-boolean valid" => ->(d) { d["valid"] = "no" },
@@ -365,6 +380,15 @@ RSpec.describe LensCore::Schema do
 
       accepted = {
         "unchanged" => ->(_d) {},
+        "conversion" => ->(d) {
+          d["conversion"] = { "source_format" => "emf",
+                              "target_format" => "svg" }
+        },
+        "unknown conversion member" => ->(d) {
+          d["conversion"] = { "source_format" => "emf",
+                              "target_format" => "svg",
+                              "x_note" => "example" }
+        },
         "unknown top-level member" => ->(d) {
           d["x_note"] = { "any" => [1, nil] }
         },
@@ -412,6 +436,12 @@ RSpec.describe LensCore::Schema do
         },
         "non-ASCII text" => ->(d) { d["diagnostics"][0]["message"] = "café ☃" },
       }
+
+      %w[dropped approximated substituted preserved].each do |disposition|
+        accepted["#{disposition} disposition"] = lambda do |d|
+          d["diagnostics"][0]["disposition"] = disposition
+        end
+      end
 
       rejected.each do |name, change|
         it "both reject: #{name}" do

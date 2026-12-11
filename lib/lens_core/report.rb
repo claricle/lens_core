@@ -8,12 +8,13 @@ module LensCore
   # holds an error. `summary` is always derived from the diagnostics.
   class Report < Node
     MEMBERS = %w[schema_version producer profile timestamp valid summary
-                 diagnostics].freeze
+                 diagnostics conversion].freeze
     SUMMARY_KEYS = {
       "errors" => "error", "warnings" => "warning", "infos" => "info"
     }.freeze
 
-    attr_reader :producer, :profile, :valid, :diagnostics, :timestamp
+    attr_reader :producer, :profile, :valid, :diagnostics, :timestamp,
+                :conversion
 
     # Builds a Report from a decoded JSON/YAML object. Raises
     # UnsupportedVersionError, SchemaError or InvalidEncodingError.
@@ -41,6 +42,7 @@ module LensCore
         producer: within("producer") { Producer.from_h(known["producer"]) },
         profile: within("profile") { Profile.from_h(known["profile"]) },
         diagnostics: diagnostics_from(known["diagnostics"]),
+        conversion: conversion_from(known["conversion"]),
         valid: known["valid"], timestamp: known["timestamp"], extensions: extra
       )
     end
@@ -51,28 +53,43 @@ module LensCore
       raise e.within(name)
     end
 
+    def self.conversion_from(value)
+      return nil if value.nil?
+
+      within("conversion") { Conversion.from_h(value) }
+    end
+
     def self.diagnostics_from(list)
       Validation.array(list, "diagnostics").each_with_index.map do |item, i|
         within("diagnostics") { within(i) { Diagnostic.from_h(item) } }
       end
     end
-    private_class_method :check_version, :build, :within, :diagnostics_from
+    private_class_method :check_version, :build, :within, :diagnostics_from,
+                         :conversion_from
 
     # @param timestamp [Time, String, nil] supplied by the caller; never
     #   defaulted to the current time.
     def initialize(producer:, profile:, valid:, diagnostics: [],
-                   timestamp: nil, extensions: {})
+                   timestamp: nil, conversion: nil, extensions: {})
       @producer = check_type(producer, Producer, "producer")
       @profile = check_type(profile, Profile, "profile")
       @diagnostics = check_diagnostics(diagnostics)
       @valid = check_valid(valid)
       @timestamp = Validation.timestamp(timestamp, "timestamp")
+      @conversion = check_conversion(conversion)
       super(extensions: extensions)
       freeze
     end
 
     def schema_version
       SCHEMA_VERSION
+    end
+
+    # Additive v1 members share the sorted extension tail for old readers.
+    def to_h
+      wire = super
+      tail = extensions.merge(wire.slice("conversion"))
+      wire.except(*tail.keys).merge(tail.sort_by { |key, _| key.b }.to_h)
     end
 
     # Counts derived from the diagnostics.
@@ -107,6 +124,12 @@ module LensCore
       Validation.fail_at("must be a #{type}", name)
     end
 
+    def check_conversion(value)
+      return nil if value.nil?
+
+      check_type(value, Conversion, "conversion")
+    end
+
     def check_diagnostics(list)
       Validation.array(list, "diagnostics").each_with_index.map do |item, i|
         check_type(item, Diagnostic, ["diagnostics", i])
@@ -125,7 +148,8 @@ module LensCore
         "schema_version" => schema_version, "producer" => producer.to_h,
         "profile" => profile.to_h, "timestamp" => format_timestamp,
         "valid" => valid, "summary" => summary,
-        "diagnostics" => diagnostics.map(&:to_h)
+        "diagnostics" => diagnostics.map(&:to_h),
+        "conversion" => conversion&.to_h
       }
     end
 

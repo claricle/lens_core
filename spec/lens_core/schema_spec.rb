@@ -175,6 +175,123 @@ RSpec.describe LensCore::Schema do
       end
     end
 
+    describe "coverage counters" do
+      let(:document) { fixture_hash("valid/coverage_report.json") }
+      let(:coverage) { document["coverage"] }
+      let(:counters) { coverage["counts"]["DATA"] }
+
+      it "accepts coverage and preserves its canonical bytes through Ruby" do
+        bytes = fixture("valid/coverage_report.json")
+        report = LensCore::Parsers::Json.parse(bytes)
+
+        expect(schemer.validate(document).to_a).to be_empty
+        expect(report.extensions["coverage"]).to eq(coverage)
+        expect(LensCore::Renderers::Json.render(report).b).to eq(bytes)
+      end
+
+      it "rejects the bad coverage fixture at both offending counters" do
+        invalid = fixture_hash("invalid/bad_coverage.json")
+
+        expect(schemer.validate(invalid).map { |error| error["data_pointer"] })
+          .to contain_exactly("/coverage/counts/DATA/errors",
+                              "/coverage/counts/DATA/unknown")
+      end
+
+      invalid_counts = [-1, 1.5, "1", nil]
+      %w[seen checked errors warnings infos].each do |counter|
+        invalid_counts.each do |value|
+          it "rejects #{counter} set to #{value.inspect}" do
+            counters[counter] = value
+
+            expect(schemer.valid?(document)).to be(false)
+          end
+        end
+
+        it "requires #{counter}" do
+          counters.delete(counter)
+
+          expect(schemer.valid?(document)).to be(false)
+        end
+      end
+
+      it "rejects an unknown counter even when all known counters are valid" do
+        counters["unknown"] = 0
+
+        expect(schemer.valid?(document)).to be(false)
+      end
+
+      {
+        "null" => nil,
+        "an array" => [],
+        "missing unit" => { "counts" => {} },
+        "missing counts" => { "unit" => "chunk" },
+        "empty unit" => { "unit" => "", "counts" => {} },
+        "null unit" => { "unit" => nil, "counts" => {} },
+        "non-string unit" => { "unit" => 1, "counts" => {} },
+        "null counts" => { "unit" => "chunk", "counts" => nil },
+        "array counts" => { "unit" => "chunk", "counts" => [] },
+      }.each do |name, value|
+        it "rejects coverage with #{name}" do
+          document["coverage"] = value
+
+          expect(schemer.valid?(document)).to be(false)
+        end
+      end
+
+      [nil, [], 1].each do |value|
+        it "rejects a counter record set to #{value.inspect}" do
+          coverage["counts"]["DATA"] = value
+
+          expect(schemer.valid?(document)).to be(false)
+        end
+      end
+
+      it "allows omission, empty counts and additional coverage members" do
+        document.delete("coverage")
+        expect(schemer.valid?(document)).to be(true)
+
+        document["coverage"] = { "unit" => "chunk", "counts" => {},
+                                 "x_note" => nil }
+        expect(schemer.valid?(document)).to be(true)
+      end
+
+      it "allows zero counters and producer-defined names" do
+        coverage["counts"] = {
+          "custom-chunk" => counters.transform_values { 0 },
+        }
+
+        expect(schemer.valid?(document)).to be(true)
+      end
+
+      it "leaves checked <= seen to producers" do
+        counters["checked"] = counters["seen"] + 1
+
+        expect(schemer.valid?(document)).to be(true)
+      end
+
+      it "sorts coverage with extensions and sorts every nested key by bytes" do
+        document.merge!("z_note" => nil, "a_note" => nil,
+                        "conversion" => { "source_format" => "emf",
+                                          "target_format" => "svg" })
+        coverage["counts"] = { "é" => counters, "Z" => counters,
+                               "a" => counters }
+        coverage["x_note"] = { "z" => 1, "a" => 2 }
+        report = LensCore::Parsers::Json.parse(JSON.generate(document))
+        rendered = JSON.parse(LensCore::Renderers::Json.render(report))
+
+        expect(schemer.valid?(rendered)).to be(true)
+        expect(rendered.keys).to eq(
+          %w[schema_version producer profile valid summary diagnostics a_note
+             conversion coverage z_note],
+        )
+        expect(rendered["coverage"].keys).to eq(%w[counts unit x_note])
+        expect(rendered["coverage"]["counts"].keys).to eq(%w[Z a é])
+        expect(rendered["coverage"]["counts"]["Z"].keys)
+          .to eq(%w[checked errors infos seen warnings])
+        expect(rendered["coverage"]["x_note"].keys).to eq(%w[a z])
+      end
+    end
+
     describe "agreement between schema and Ruby" do
       rejected = {
         "missing schema_version" => ->(d) { d.delete("schema_version") },

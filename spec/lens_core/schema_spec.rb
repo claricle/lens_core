@@ -90,9 +90,11 @@ RSpec.describe LensCore::Schema do
         report = LensCore::Parsers::Json.parse(bytes)
 
         expect(schemer.validate(ledger).to_a).to be_empty
-        expect(report.extensions["conversion"]).to eq(ledger["conversion"])
-        expect(report.diagnostics.first.extensions["disposition"])
-          .to eq("dropped")
+        expect(report.conversion.to_h).to eq(ledger["conversion"])
+        expect(report.diagnostics.first.disposition).to eq("dropped")
+        expect(report.extensions).not_to have_key("conversion")
+        expect(report.diagnostics.first.extensions)
+          .not_to have_key("disposition")
         expect(LensCore::Renderers::Json.render(report).b).to eq(bytes)
       end
 

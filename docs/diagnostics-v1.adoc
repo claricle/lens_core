@@ -3,8 +3,9 @@
 
 This document is the prose half of the diagnostics wire format. The machine
 half is `schemas/lens-diagnostics-v1.json` (JSON Schema 2020-12). The Ruby
-model in `lib/lens_core/` implements both. Where they differ, the difference
-is listed under <<beyond-schema>>.
+model in `lib/lens_core/` implements both, except that the additive members
+under <<findings-ledgers>> are carried as extensions. Other differences
+are listed under <<beyond-schema>>.
 
 The gem version (`LensCore::VERSION`) and the schema version
 (`LensCore::SCHEMA_VERSION`, also `LensCore::Schema.version`) are separate
@@ -30,6 +31,8 @@ explicit offset. See <<timestamps>>.
 `diagnostics`.
 | `diagnostics` | yes | Array of diagnostics, in the producer's order (may be
 empty).
+| `conversion` | no | Source and target formats for a conversion. See
+<<findings-ledgers>> for its shape and canonical position.
 |===
 
 === Diagnostic
@@ -48,6 +51,8 @@ across releases of the producer.
 | `remediation` | no | Non-empty text saying how to fix it.
 | `context` | no | JSON object of supporting values; `{}` when absent.
 | `location` | no | A location. Absent when the finding has no place.
+| `disposition` | no | Conversion outcome: `dropped`, `approximated`,
+`substituted` or `preserved`. See <<findings-ledgers>>.
 |===
 
 === Citation
@@ -78,6 +83,43 @@ A coordinate that belongs to the other type (`line` on a `binary` location) is
 a schema violation. The two types are format-neutral examples; neither implies
 that any particular lens uses this gem.
 
+[[findings-ledgers]]
+== Findings and loss ledgers
+
+A converter can use a diagnostics report as a loss ledger. The optional
+report member `conversion` is an object with required `source_format` and
+`target_format` members, both non-empty strings identifying formats chosen
+by the producer (for example, `emf` and `svg`). Additional members are allowed.
+Omit `conversion` when it does not apply; `null` is invalid.
+
+Each diagnostic may include a `disposition` describing what happened to the
+reported feature:
+
+* `dropped`: the feature was omitted from the output.
+* `approximated`: the output represents the feature approximately.
+* `substituted`: the feature was replaced with an alternative.
+* `preserved`: the feature was retained.
+
+Omit `disposition` when no outcome is known or applicable. It cannot be `null`
+or any other value. It is independent of `severity`, `kind` and `valid`;
+summary counts still count severities. Neither new member requires the other.
+
+These are additive v1 members with canonical positions in the lexically
+sorted tail after the original standard members. `conversion` follows the
+report's `diagnostics`, and `disposition` follows the diagnostic's `location`
+(or the last original member present). If other extensions are present,
+sort the new members together with those extensions by key bytes; do not
+move them ahead of an extension that sorts earlier. Inside `conversion`,
+sort every key lexically, including additional members, so `source_format`
+precedes `target_format`. Nested values follow the same recursive sorting
+rule as extension values.
+
+This preserves byte-identical canonical JSON and YAML from older LensCore
+versions, which treat these members as sorted extensions. The current Ruby
+model also carries them through `extensions` without dedicated accessors or
+validation of their shape and values. Validate against the JSON Schema to
+enforce the new constraints, including rejection of `null`.
+
 [[compatibility]]
 == Compatibility
 
@@ -87,7 +129,7 @@ that any particular lens uses this gem.
 * Within version 1, producers may add to a report. Consumers must accept:
   - new `kind` values;
   - additional (unknown) members on any object: the report, `producer`,
-    `profile`, a diagnostic, a citation, a location.
+    `profile`, a diagnostic, a citation, a location, `conversion`.
 * The Ruby model keeps unknown members as _extensions_ and writes them back
   after the standard members (see <<ordering>>). The one exception is
   `summary`: its counts are derived, so any other member inside it is ignored
@@ -106,7 +148,9 @@ that any particular lens uses this gem.
   like any JSON value.)
 * `citations` (on a diagnostic) and `context` read as `[]` and `{}` when
   absent. The renderers always write them, so canonical output has them.
-* `timestamp`, `remediation` and `location` are written only when present.
+* `timestamp`, `remediation`, `location`, `conversion` and `disposition` are
+  written only when present. The schema enforces omission rather than `null`
+  for the new members; see <<findings-ledgers>> for the Ruby model limitation.
 * Location coordinates are never defaulted. A zero is written only when the
   coordinate is really zero.
 
@@ -114,11 +158,13 @@ that any particular lens uses this gem.
 == Ordering and canonical form
 
 * `diagnostics` keep the order given by the producer. Nothing sorts them.
-* Standard members appear in the order of the tables above: report members as
+* Original standard members appear in this order: report members as
   `schema_version`, `producer`, `profile`, `timestamp`, `valid`, `summary`,
   `diagnostics`; diagnostic members as `severity`, `kind`, `requirement_id`,
   `message`, `citations`, `remediation`, `context`, `location`.
-* Extension members follow the standard members, sorted lexically by bytes.
+* Extension members and the additive `conversion` and `disposition` members
+  follow the original standard members, sorted together lexically by bytes
+  (see <<findings-ledgers>>).
 * Keys inside `context` and inside extension values are sorted lexically, at
   every depth.
 * `summary` is computed from the diagnostics: one count per severity.

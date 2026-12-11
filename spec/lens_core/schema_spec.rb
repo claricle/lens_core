@@ -43,7 +43,8 @@ RSpec.describe LensCore::Schema do
         expect(defs.dig("diagnostic",
                         "required")).to match_array(%w[severity kind
                                                        requirement_id message])
-        expect(defs.dig("diagnostic", "properties").keys).to eq(LensCore::Diagnostic::MEMBERS)
+        expect(defs.dig("diagnostic", "properties").keys)
+          .to eq(LensCore::Diagnostic::MEMBERS + ["disposition"])
         expect(defs.dig("citation", "required")).to eq(["uri"])
         expect(defs.dig("producer", "required")).to match_array(LensCore::Producer::MEMBERS)
         expect(defs.dig("profile", "required")).to match_array(LensCore::Profile::MEMBERS)
@@ -78,6 +79,99 @@ RSpec.describe LensCore::Schema do
 
         expect(schemer.valid?(document)).to be(false)
         expect(ruby_accepts?(document)).to be(false)
+      end
+    end
+
+    describe "findings and loss ledgers" do
+      let(:ledger) { fixture_hash("valid/ledger_report.json") }
+
+      it "accepts a ledger and preserves its canonical bytes through Ruby" do
+        bytes = fixture("valid/ledger_report.json")
+        report = LensCore::Parsers::Json.parse(bytes)
+
+        expect(schemer.validate(ledger).to_a).to be_empty
+        expect(report.extensions["conversion"]).to eq(ledger["conversion"])
+        expect(report.diagnostics.first.extensions["disposition"])
+          .to eq("dropped")
+        expect(LensCore::Renderers::Json.render(report).b).to eq(bytes)
+      end
+
+      %w[dropped approximated substituted preserved].each do |disposition|
+        it "accepts disposition #{disposition}" do
+          ledger["diagnostics"][0]["disposition"] = disposition
+
+          expect(schemer.valid?(ledger)).to be(true)
+        end
+      end
+
+      it "rejects the bad disposition fixture at the offending member" do
+        document = fixture_hash("invalid/bad_disposition.json")
+
+        expect(schemer.validate(document).map { |error| error["data_pointer"] })
+          .to eq(["/diagnostics/0/disposition"])
+      end
+
+      it "rejects a null disposition" do
+        ledger["diagnostics"][0]["disposition"] = nil
+
+        expect(schemer.valid?(ledger)).to be(false)
+      end
+
+      {
+        "null" => nil,
+        "an array" => [],
+        "a string" => "emf to svg",
+        "missing formats" => {},
+        "missing source_format" => { "target_format" => "svg" },
+        "missing target_format" => { "source_format" => "emf" },
+        "empty source_format" => { "source_format" => "",
+                                   "target_format" => "svg" },
+        "empty target_format" => { "source_format" => "emf",
+                                   "target_format" => "" },
+        "null source_format" => { "source_format" => nil,
+                                  "target_format" => "svg" },
+        "non-string target_format" => { "source_format" => "emf",
+                                        "target_format" => 1 },
+      }.each do |name, conversion|
+        it "rejects conversion with #{name}" do
+          ledger["conversion"] = conversion
+
+          expect(schemer.valid?(ledger)).to be(false)
+        end
+      end
+
+      it "allows conversion and disposition independently" do
+        ledger.delete("conversion")
+        expect(schemer.valid?(ledger)).to be(true)
+
+        ledger["conversion"] =
+          { "source_format" => "emf", "target_format" => "svg" }
+        ledger["diagnostics"][0].delete("disposition")
+        expect(schemer.valid?(ledger)).to be(true)
+      end
+
+      it "keeps the new members sorted with surrounding extensions" do
+        ledger.merge!("z_note" => nil, "a_note" => nil)
+        ledger["diagnostics"][0].merge!("z_note" => nil, "a_note" => nil)
+        ledger["conversion"].merge!("z_note" => nil,
+                                    "a_note" => {
+                                      "z" => 1, "a" => 2
+                                    })
+        report = LensCore::Parsers::Json.parse(JSON.generate(ledger))
+        rendered = JSON.parse(LensCore::Renderers::Json.render(report))
+
+        expect(schemer.valid?(rendered)).to be(true)
+        expect(rendered.keys).to eq(
+          %w[schema_version producer profile valid summary diagnostics a_note
+             conversion z_note],
+        )
+        expect(rendered["diagnostics"][0].keys).to eq(
+          %w[severity kind requirement_id message citations context location
+             a_note disposition z_note],
+        )
+        expect(rendered["conversion"].keys).to eq(%w[a_note source_format
+                                                     target_format z_note])
+        expect(rendered["conversion"]["a_note"].keys).to eq(%w[a z])
       end
     end
 

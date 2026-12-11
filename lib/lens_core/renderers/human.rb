@@ -40,7 +40,14 @@ module LensCore
         ["#{report.producer.name} #{report.producer.version}, " \
          "profile #{report.profile.id}",
          *("Checked at #{report.to_h['timestamp']}" if report.timestamp),
+         *conversion_line(report.conversion),
          verdict(report)]
+      end
+
+      def conversion_line(conversion)
+        return [] unless conversion
+
+        ["converted #{conversion.source_format} -> #{conversion.target_format}"]
       end
 
       def verdict(report)
@@ -54,10 +61,23 @@ module LensCore
       def entry(diagnostic)
         [headline(diagnostic),
          *("  at #{place(diagnostic.location)}" if diagnostic.location),
-         *diagnostic.message.each_line(chomp: true).map { |l| "  #{l}" },
-         *("  fix: #{diagnostic.remediation}" if diagnostic.remediation),
+         *message_lines(diagnostic.message),
+         *disposition_line(diagnostic.disposition),
+         *remediation_line(diagnostic.remediation),
          *diagnostic.citations.map { |c| citation_line(c) },
          *context_line(diagnostic.context)]
+      end
+
+      def message_lines(message)
+        message.each_line(chomp: true).map { |line| "  #{line}" }
+      end
+
+      def disposition_line(disposition)
+        disposition ? ["  disposition: #{disposition}"] : []
+      end
+
+      def remediation_line(remediation)
+        remediation ? ["  fix: #{remediation}"] : []
       end
 
       def citation_line(citation)

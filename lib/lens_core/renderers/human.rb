@@ -60,12 +60,16 @@ module LensCore
 
       def entry(diagnostic)
         [headline(diagnostic),
-         *("  at #{place(diagnostic.location)}" if diagnostic.location),
+         *location_line(diagnostic.location),
          *message_lines(diagnostic.message),
          *disposition_line(diagnostic.disposition),
          *remediation_line(diagnostic.remediation),
          *diagnostic.citations.map { |c| citation_line(c) },
          *context_line(diagnostic.context)]
+      end
+
+      def location_line(location)
+        location ? ["  at #{place(location)}"] : []
       end
 
       def message_lines(message)

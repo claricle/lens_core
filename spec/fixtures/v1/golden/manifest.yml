@@ -2,7 +2,7 @@
 manifest_version: 1
 schema:
   path: schemas/lens-diagnostics-v1.json
-  sha256: 88e23983eb7efc59a8572b678476a4c8fbb485d8f79e0731598436f94bb2ddcc
+  sha256: d29eb5b39b88ff25c52026bbde2b52c82d98dd94df2b9e2a572a7b0cea4473e3
   schema_version: 1
   lens_core_contract_commit: 98c21c82bc97e3c8c4038048acdcec4a177c5f7c
 goldens:

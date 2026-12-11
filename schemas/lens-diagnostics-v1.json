@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/claricle/lens_core/main/schemas/lens-diagnostics-v1.json",
   "title": "LensCore diagnostics report, schema version 1",
-  "description": "Normative wire format. Unknown object members are permitted everywhere (additive evolution) except inside `summary`, where they are ignored. See docs/diagnostics-v1.adoc for the rules JSON Schema cannot express.",
+  "description": "Normative wire format. Unknown object members are permitted (additive evolution), except in coverage counter records, where they are rejected. Unknown summary members are ignored. See docs/diagnostics-v1.adoc for the rules JSON Schema cannot express.",
   "type": "object",
   "required": ["schema_version", "producer", "profile", "valid", "summary", "diagnostics"],
   "properties": {
@@ -16,7 +16,8 @@
       "type": "array",
       "items": { "$ref": "#/$defs/diagnostic" }
     },
-    "conversion": { "$ref": "#/$defs/conversion" }
+    "conversion": { "$ref": "#/$defs/conversion" },
+    "coverage": { "$ref": "#/$defs/coverage" }
   },
   "if": { "properties": { "valid": { "const": true } }, "required": ["valid"] },
   "then": { "properties": { "summary": { "properties": { "errors": { "const": 0 } } } } },
@@ -51,6 +52,29 @@
         "source_format": { "$ref": "#/$defs/text" },
         "target_format": { "$ref": "#/$defs/text" }
       }
+    },
+    "coverage": {
+      "type": "object",
+      "required": ["unit", "counts"],
+      "properties": {
+        "unit": { "$ref": "#/$defs/text" },
+        "counts": {
+          "type": "object",
+          "additionalProperties": { "$ref": "#/$defs/coverage_counters" }
+        }
+      }
+    },
+    "coverage_counters": {
+      "type": "object",
+      "required": ["seen", "checked", "errors", "warnings", "infos"],
+      "properties": {
+        "seen": { "$ref": "#/$defs/count" },
+        "checked": { "$ref": "#/$defs/count" },
+        "errors": { "$ref": "#/$defs/count" },
+        "warnings": { "$ref": "#/$defs/count" },
+        "infos": { "$ref": "#/$defs/count" }
+      },
+      "additionalProperties": false
     },
     "summary": {
       "type": "object",

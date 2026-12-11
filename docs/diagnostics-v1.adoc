@@ -4,8 +4,8 @@
 This document is the prose half of the diagnostics wire format. The machine
 half is `schemas/lens-diagnostics-v1.json` (JSON Schema 2020-12). The Ruby
 model in `lib/lens_core/` implements both, except that the additive members
-under <<findings-ledgers>> are carried as extensions. Other differences
-are listed under <<beyond-schema>>.
+under <<findings-ledgers>> and <<coverage>> are carried as extensions. Other
+differences are listed under <<beyond-schema>>.
 
 The gem version (`LensCore::VERSION`) and the schema version
 (`LensCore::SCHEMA_VERSION`, also `LensCore::Schema.version`) are separate
@@ -33,6 +33,8 @@ explicit offset. See <<timestamps>>.
 empty).
 | `conversion` | no | Source and target formats for a conversion. See
 <<findings-ledgers>> for its shape and canonical position.
+| `coverage` | no | Named counters for the report's profile. See <<coverage>>
+for their meaning and canonical position.
 |===
 
 === Diagnostic
@@ -120,6 +122,53 @@ model also carries them through `extensions` without dedicated accessors or
 validation of their shape and values. Validate against the JSON Schema to
 enforce the new constraints, including rejection of `null`.
 
+[[coverage]]
+== Coverage counters
+
+The optional report member `coverage` records per-profile or per-chunk
+tallies for coverage matrices. It is an object with two required members:
+
+* `unit`: a non-empty string naming the unit counted, chosen by the producer
+  (for example, `chunk` or `element`).
+* `counts`: an object mapping producer-defined names (for example, chunk
+  types) to counter records. Names are an open vocabulary; an empty object
+  is allowed when there is nothing to count.
+
+Each counter record requires all five of these nonnegative integers. Write
+zero explicitly; no counter is defaulted. Unknown counter keys are rejected
+to catch misspellings. Additional members on the `coverage` object itself
+are allowed.
+
+[cols="1,4",options="header"]
+|===
+| Counter | Meaning
+
+| `seen` | Number of units encountered for this name.
+| `checked` | Number of those units checked against the report's profile.
+| `errors` | Number of error findings produced by those checks.
+| `warnings` | Number of warning findings produced by those checks.
+| `infos` | Number of informational findings produced by those checks.
+|===
+
+For each name, `checked <= seen`. A unit can yield multiple findings, so
+the severity counters need not be bounded by `checked`. These are coverage
+tallies, not a replacement for `summary`, which remains derived from the
+report's diagnostics. Do not assume that adding counters across names gives
+the summary: names may describe overlapping groups.
+
+Omit `coverage` when unavailable; `null` is invalid. Its canonical position
+follows the original report members, sorted together with `conversion` and
+extensions by key bytes, as in <<findings-ledgers>>. Sort every key inside
+`coverage` recursively by bytes: `counts` precedes `unit`, names inside
+`counts` are sorted, and each record uses `checked`, `errors`, `infos`,
+`seen`, `warnings`. This retains the bytes produced by older readers that
+treat coverage as an extension.
+
+The current Ruby model preserves coverage through `extensions` without
+validating it. Use the JSON Schema to enforce its shape and counter types.
+Producers must enforce `checked <= seen`; neither the JSON Schema nor the
+current Ruby model checks that relationship.
+
 [[compatibility]]
 == Compatibility
 
@@ -129,7 +178,9 @@ enforce the new constraints, including rejection of `null`.
 * Within version 1, producers may add to a report. Consumers must accept:
   - new `kind` values;
   - additional (unknown) members on any object: the report, `producer`,
-    `profile`, a diagnostic, a citation, a location, `conversion`.
+    `profile`, a diagnostic, a citation, a location, `conversion`, `coverage`.
+  Coverage counter records are closed: only the five documented counters
+  are allowed.
 * The Ruby model keeps unknown members as _extensions_ and writes them back
   after the standard members (see <<ordering>>). The one exception is
   `summary`: its counts are derived, so any other member inside it is ignored
@@ -148,9 +199,10 @@ enforce the new constraints, including rejection of `null`.
   like any JSON value.)
 * `citations` (on a diagnostic) and `context` read as `[]` and `{}` when
   absent. The renderers always write them, so canonical output has them.
-* `timestamp`, `remediation`, `location`, `conversion` and `disposition` are
-  written only when present. The schema enforces omission rather than `null`
-  for the new members; see <<findings-ledgers>> for the Ruby model limitation.
+* `timestamp`, `remediation`, `location`, `conversion`, `disposition` and
+  `coverage` are written only when present. The schema enforces omission
+  rather than `null` for the new members; see <<findings-ledgers>> and
+  <<coverage>> for the Ruby model limitations.
 * Location coordinates are never defaulted. A zero is written only when the
   coordinate is really zero.
 
@@ -162,9 +214,9 @@ enforce the new constraints, including rejection of `null`.
   `schema_version`, `producer`, `profile`, `timestamp`, `valid`, `summary`,
   `diagnostics`; diagnostic members as `severity`, `kind`, `requirement_id`,
   `message`, `citations`, `remediation`, `context`, `location`.
-* Extension members and the additive `conversion` and `disposition` members
-  follow the original standard members, sorted together lexically by bytes
-  (see <<findings-ledgers>>).
+* Extension members and the additive `conversion`, `disposition` and
+  `coverage` members follow the original standard members, sorted together
+  lexically by bytes (see <<findings-ledgers>> and <<coverage>>).
 * Keys inside `context` and inside extension values are sorted lexically, at
   every depth.
 * `summary` is computed from the diagnostics: one count per severity.
@@ -256,6 +308,10 @@ JSON Schema validation alone accepts documents that LensCore rejects:
 
 The schema does enforce that `valid: true` goes with `summary.errors` equal to
 zero.
+
+Coverage producers must also ensure `checked <= seen` for every name.
+JSON Schema cannot compare these sibling counters; the current Ruby model
+does not enforce this rule either (see <<coverage>>).
 
 == Golden corpus
 

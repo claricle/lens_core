@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "producer": {
+    "name": "example-coverage-lens",
+    "version": "1.0.0"
+  },
+  "profile": {
+    "id": "example-chunk-profile",
+    "citations": []
+  },
+  "valid": true,
+  "summary": {
+    "errors": 0,
+    "warnings": 0,
+    "infos": 0
+  },
+  "diagnostics": [],
+  "coverage": {
+    "counts": {
+      "DATA": {
+        "checked": 2,
+        "errors": 0,
+        "infos": 0,
+        "seen": 3,
+        "warnings": 0
+      },
+      "HEADER": {
+        "checked": 1,
+        "errors": 0,
+        "infos": 0,
+        "seen": 1,
+        "warnings": 0
+      }
+    },
+    "unit": "chunk"
+  }
+}

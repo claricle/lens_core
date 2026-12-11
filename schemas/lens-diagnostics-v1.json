@@ -15,7 +15,8 @@
     "diagnostics": {
       "type": "array",
       "items": { "$ref": "#/$defs/diagnostic" }
-    }
+    },
+    "conversion": { "$ref": "#/$defs/conversion" }
   },
   "if": { "properties": { "valid": { "const": true } }, "required": ["valid"] },
   "then": { "properties": { "summary": { "properties": { "errors": { "const": 0 } } } } },
@@ -41,6 +42,14 @@
       "properties": {
         "id": { "$ref": "#/$defs/text" },
         "citations": { "$ref": "#/$defs/citations" }
+      }
+    },
+    "conversion": {
+      "type": "object",
+      "required": ["source_format", "target_format"],
+      "properties": {
+        "source_format": { "$ref": "#/$defs/text" },
+        "target_format": { "$ref": "#/$defs/text" }
       }
     },
     "summary": {
@@ -75,7 +84,8 @@
         "citations": { "$ref": "#/$defs/citations" },
         "remediation": { "$ref": "#/$defs/text" },
         "context": { "type": "object" },
-        "location": { "$ref": "#/$defs/location" }
+        "location": { "$ref": "#/$defs/location" },
+        "disposition": { "enum": ["dropped", "approximated", "substituted", "preserved"] }
       }
     },
     "location": {

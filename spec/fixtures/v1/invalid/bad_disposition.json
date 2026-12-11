@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "producer": {
+    "name": "example-converter",
+    "version": "1.0.0"
+  },
+  "profile": {
+    "id": "example-conversion",
+    "citations": []
+  },
+  "valid": true,
+  "summary": {
+    "errors": 0,
+    "warnings": 1,
+    "infos": 0
+  },
+  "diagnostics": [
+    {
+      "severity": "warning",
+      "kind": "conversion_loss",
+      "requirement_id": "conversion.unsupported-record",
+      "message": "An unsupported record was omitted from the output.",
+      "citations": [],
+      "context": {},
+      "disposition": "discarded"
+    }
+  ],
+  "conversion": {
+    "source_format": "emf",
+    "target_format": "svg"
+  }
+}

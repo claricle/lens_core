@@ -2,8 +2,10 @@
 # See https://github.com/metanorma/cimas
 name: rake
 
+# Least privilege: the release cascade is off (see `cascade` below), so no
+# job here needs write access.
 permissions:
-  contents: write
+  contents: read
 
 on:
   push:
@@ -15,7 +17,12 @@ jobs:
   rake:
     uses: metanorma/ci/.github/workflows/generic-rake.yml@main
     with:
-      # tests-passed dispatch is refused on pull_request runs; releases come from push
-      cascade: ${{ github.event_name != 'pull_request' }}
-    secrets:
-      pat_token: ${{ secrets.GITHUB_TOKEN }}
+      # No tests-passed / do-release cascade: generic-rake.yml declares its
+      # own `permissions: contents: read`, so the caller's grant cannot reach
+      # the repository_dispatch step and a GITHUB_TOKEN dispatch 403s with
+      # "Resource not accessible by integration" (metanorma/ci#500). That
+      # cascade needs a real PAT; this repo configures none, nothing here
+      # consumes tests-passed, and releases run from release.yml's own
+      # workflow_dispatch. Same shape as metanorma/ci's rake_test_only
+      # template and lutaml/xmi.
+      cascade: false

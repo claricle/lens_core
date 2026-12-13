@@ -18,7 +18,7 @@ Gem::Specification.new do |spec|
                      "YAML parsers and JSON, YAML and human-readable " \
                      "renderers. No runtime dependencies."
   spec.homepage = "https://github.com/claricle/lens_core"
-  spec.license = "BSD-2-Clause"
+  spec.license = "BSD-3-Clause"
   spec.required_ruby_version = Gem::Requirement.new(">= 3.1.0")
 
   spec.metadata["homepage_uri"] = spec.homepage

@@ -11,10 +11,10 @@ RSpec.describe "gem packaging" do # rubocop:disable RSpec/DescribeClass
   it "ships a BSD 2-Clause license text in the gem files" do
     gemspec = Gem::Specification.load(spec_file)
 
-    expect(gemspec.licenses).to eq(["BSD-2-Clause"])
+    expect(gemspec.licenses).to eq(["BSD-3-Clause"])
     expect(gemspec.files).to include("LICENSE")
     text = File.read(File.join(root, "LICENSE"))
-    expect(text).to start_with("BSD 2-Clause License")
+    expect(text).to start_with("BSD 3-Clause License")
     expect(text).to match(/^Copyright \(c\) \d{4}, Ribose$/)
     expect(text).to include("Redistributions of source code must retain")
   end

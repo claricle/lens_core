@@ -1,0 +1,96 @@
+= LensCore versioning and compatibility contract
+:toc:
+
+The diagnostics format is a contract between producers and consumers that
+often ship separately. This document says which changes are additive, which
+force a new schema version, and how to pin. The format itself is described in
+link:diagnostics-v1.adoc[diagnostics-v1.adoc].
+
+== Two version numbers
+
+[cols="1,1,3",options="header"]
+|===
+| Version | Constant | Meaning
+
+| Schema version | `LensCore::SCHEMA_VERSION` (also `LensCore::Schema.version`)
+| Major version of the wire format, written as the integer `schema_version`
+member. Currently `1`.
+| Gem version | `LensCore::VERSION` | Release of this Ruby implementation.
+|===
+
+They move independently:
+
+* A gem release may add or fix code, renderers or additive members without
+  changing the schema version. The schema version stays `1` for every
+  release that reads and writes v1.
+* The schema version changes only when the wire format changes in a way
+  that is not additive (see <<forces-v2>>). That also needs a gem release
+  with a new major version, because the gem rejects documents of any other
+  schema version with `LensCore::UnsupportedVersionError`.
+* A host that embeds LensCore should report both versions.
+
+== Additive changes
+
+Within schema version 1 these changes do not need a new `schema_version`:
+
+* a new optional member on any object, including `conversion`, `coverage`
+  and `disposition`;
+* a new `kind` value, a new additional member on `conversion` or `coverage`,
+  or a new producer-defined name under `coverage.counts`;
+* a new renderer, parser or model accessor.
+
+A new member must be optional, must never make an existing valid document
+invalid, and must not change the meaning of an existing member.
+
+=== Canonical position rule
+
+Canonical JSON and YAML must stay byte-identical for older readers. An older
+LensCore treats a member it does not know as an extension, and writes
+extensions after the standard members, sorted by key bytes. So a new member
+is written in that same sorted tail, even when this gem has a dedicated
+accessor for it:
+
+* it follows the original standard members;
+* it is sorted together with any other extensions by key bytes, and never
+  placed ahead of an extension that sorts earlier;
+* keys inside a new object member, such as `conversion`, are sorted
+  lexically, and nested values follow the same recursive sorting.
+
+The rule is stated for the current members in
+link:diagnostics-v1.adoc#findings-ledgers[Findings and loss ledgers] and
+link:diagnostics-v1.adoc#ordering[Ordering and canonical form]. New members
+must follow it; a new member that needs a fixed position is not additive.
+
+[[forces-v2]]
+== Changes that force schema version 2
+
+* removing a member, or making an optional member required;
+* changing the meaning or type of a member;
+* narrowing the values a member accepts, for example removing a `disposition`
+  value;
+* adding a `severity` value or a location `type`, because consumers may
+  switch on them;
+* adding a counter key to a `coverage` counter record, because those records
+  are closed;
+* changing the canonical position or byte form of an existing member.
+
+== Deprecation
+
+A member or value is not removed within a schema version. To retire one, the
+documentation and CHANGELOG mark it deprecated in a gem release, producers
+keep accepting and writing it, and it goes away only in the next schema
+version.
+
+== How consumers should pin
+
+* Check `schema_version` first. Reject, or route to a different reader, any
+  integer other than the one you support.
+* Accept unknown members and unknown `kind` values; do not fail on them.
+* Depend on the gem with a pessimistic constraint on the gem version, for
+  example `~> 0.1`, so additive releases arrive and a new schema major does
+  not arrive silently.
+* Until a version is tagged and published, pin an exact commit, never a
+  branch (see the Status section of the README).
+* To check documents, validate against `schemas/lens-diagnostics-v1.json`
+  (`LensCore::Schema::PATH`). The Ruby model may carry newer members as
+  extensions without checking their shape; the schema checks them.

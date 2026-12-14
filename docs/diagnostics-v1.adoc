@@ -9,7 +9,9 @@ differences are listed under <<beyond-schema>>.
 
 The gem version (`LensCore::VERSION`) and the schema version
 (`LensCore::SCHEMA_VERSION`, also `LensCore::Schema.version`) are separate
-constants. A host that embeds LensCore should report both.
+constants. A host that embeds LensCore should report both. The rules for
+additive changes and for a new schema version are in
+link:versioning.adoc[versioning.adoc].
 
 == Document shape
 

@@ -1,0 +1,19 @@
+= Changelog
+
+All notable changes are listed here. The schema version and the gem version
+are separate; see link:docs/versioning.adoc[docs/versioning.adoc].
+
+== Unreleased
+
+Schema version stays `1`. These members are additive:
+
+* Report `conversion` (optional): `source_format` and `target_format`, both
+  non-empty strings, additional members allowed.
+* Diagnostic `disposition` (optional): `dropped`, `approximated`,
+  `substituted` or `preserved`.
+* Report `coverage` (optional): `unit` and `counts`, where each counter record
+  has the five integers `seen`, `checked`, `errors`, `warnings` and `infos`.
+
+All three are written in the sorted extension tail, so output from older
+versions is unchanged byte for byte. See
+link:docs/diagnostics-v1.adoc[docs/diagnostics-v1.adoc].

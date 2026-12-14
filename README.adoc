@@ -46,7 +46,10 @@ are subclasses of `LensCore::Error`.
 The format is documented in link:docs/diagnostics-v1.adoc[docs/diagnostics-v1.adoc]
 and specified by `schemas/lens-diagnostics-v1.json` (also at
 `LensCore::Schema::PATH`). The gem version is `LensCore::VERSION`; the schema
-version is `LensCore::SCHEMA_VERSION` (`1`).
+version is `LensCore::SCHEMA_VERSION` (`1`). How the two versions relate, which changes
+are additive and how to pin are in
+link:docs/versioning.adoc[docs/versioning.adoc]; changes are listed in
+link:CHANGELOG.adoc[CHANGELOG.adoc].
 
 == Status
 

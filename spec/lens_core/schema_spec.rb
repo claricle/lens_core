@@ -38,8 +38,9 @@ RSpec.describe LensCore::Schema do
       it "match the Ruby model" do
         defs = schema_hash["$defs"]
 
+        optional = %w[timestamp conversion coverage]
         expect(schema_hash["required"])
-          .to match_array(LensCore::Report::MEMBERS - %w[timestamp conversion])
+          .to match_array(LensCore::Report::MEMBERS - optional)
         expect(defs.dig("diagnostic",
                         "required")).to match_array(%w[severity kind
                                                        requirement_id message])
@@ -187,7 +188,8 @@ RSpec.describe LensCore::Schema do
         report = LensCore::Parsers::Json.parse(bytes)
 
         expect(schemer.validate(document).to_a).to be_empty
-        expect(report.extensions["coverage"]).to eq(coverage)
+        expect(report.coverage.to_h).to eq(coverage)
+        expect(report.extensions).not_to have_key("coverage")
         expect(LensCore::Renderers::Json.render(report).b).to eq(bytes)
       end
 

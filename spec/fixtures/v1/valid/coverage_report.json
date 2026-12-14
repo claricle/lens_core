@@ -19,10 +19,10 @@
     "counts": {
       "DATA": {
         "checked": 2,
-        "errors": 0,
-        "infos": 0,
+        "errors": 1,
+        "infos": 1,
         "seen": 3,
-        "warnings": 0
+        "warnings": 1
       },
       "HEADER": {
         "checked": 1,

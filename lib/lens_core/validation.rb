@@ -16,6 +16,8 @@ module LensCore
                      "off_hour" => 23, "off_minute" => 59 }.freeze
     TEXT_ENCODINGS = [Encoding::UTF_8, Encoding::US_ASCII].freeze
 
+    COVERAGE_COUNTERS = %w[checked errors infos seen warnings].freeze
+
     module_function
 
     def fail_at(detail, name)
@@ -60,6 +62,28 @@ module LensCore
       fail_at("must be >= #{min}", name) if value < min
 
       value
+    end
+
+    def coverage_counts(value)
+      counts = object(value, "counts")
+      counts.each_key { |name| string(name, "counts", allow_empty: true) }
+      counts.sort_by { |name, _| name.b }.to_h do |name, record|
+        [name.dup.freeze, coverage_record(record, ["counts", name])]
+      end.freeze
+    end
+
+    def coverage_record(value, path)
+      record = object(value, path)
+      unknown = record.keys - COVERAGE_COUNTERS
+      fail_at("is not a coverage counter", [*path, unknown.first]) unless
+        unknown.empty?
+
+      counters = COVERAGE_COUNTERS.to_h do |key|
+        [key, integer(record[key], [*path, key], min: 0)]
+      end
+      return counters.freeze if counters["checked"] <= counters["seen"]
+
+      fail_at("must be <= seen", [*path, "checked"])
     end
 
     def boolean(value, name)

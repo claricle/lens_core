@@ -227,6 +227,60 @@ current Ruby model checks that relationship.
 * YAML carries the same content with the same key order, rendered with
   `YAML.dump` and unbounded line width.
 
+[[canonical-text]]
+== Canonical text
+
+`Renderers::Human` writes UTF-8 text without colour or wrapping. Lines are
+joined with LF only. No line ends with an ASCII space or tab, and the report
+ends with exactly one LF (no trailing blank lines). The following grammar
+uses angle brackets for values; indentation and punctuation are literal:
+
+[source,text]
+----
+<producer.name> <producer.version>, profile <profile.id>
+Checked at <UTC timestamp>
+converted <source_format> -> <target_format>
+<VALID or INVALID>: <n> errors, <n> warnings, <n> infos
+coverage (<unit>):
+  <name>: seen=<n>, checked=<n>, errors=<n>, warnings=<n>, infos=<n>
+
+<severity>  <requirement_id>  (<kind>)
+  at <coordinates>
+  <message line>
+  disposition: <disposition>
+  fix: <remediation line>
+  see: <label> <uri>
+  context: <compact JSON object>
+----
+
+The timestamp, conversion and coverage lines appear only when those members
+exist, in the order above. Summary counters always use errors, warnings,
+infos order; a count of one uses the singular noun. Coverage has one row per
+name, sorted by the original name's UTF-8 bytes, with counters in the order
+shown (including zeros). Empty coverage still prints its heading.
+
+Each diagnostic starts after one empty separator line, in input order.
+Location, disposition and remediation lines are omitted when absent.
+Citations keep input order; an absent label omits the label and its following
+space. Empty context is omitted; otherwise it is compact JSON with recursively
+sorted keys. Profile citations and extension members are not displayed.
+
+XML coordinates use `line <n>`, `column <n>`, then the path. Binary coordinates
+use `byte offset <n>`, `length <n>`, `record <n>`, then the record type.
+Only present coordinates are printed, separated by `, `. With none, print
+`(<type>, no coordinates)`.
+
+In messages and remediation, CRLF and lone CR become LF before splitting
+into lines. Trailing empty lines are discarded; interior empty lines are
+retained. Every message line has two spaces of indentation; every remediation
+line starts with `  fix: `. Then, for every output line, remove trailing ASCII
+spaces and tabs and escape U+0000 through U+001F and U+007F through U+009F as
+literal lowercase `\uXXXX` sequences. Thus tabs within text become `\u0009`,
+and newlines in single-line fields become `\u000a` rather than new lines.
+Other Unicode characters and literal backslashes are unchanged. Finally,
+discard trailing empty output lines and append the single final LF. This is
+a display format, not a reversible serialization.
+
 [[timestamps]]
 == Timestamps
 
@@ -262,11 +316,9 @@ YAML::
   `LensCore::Renderers::Yaml.render(report)`: canonical YAML.
 Human::
   `LensCore::Renderers::Human.render(report)`: plain text with no colour or
-  wrapping. A header line (producer, profile, the timestamp if present), a
-  `VALID`/`INVALID` line with the three counts, then one block per diagnostic
-  in order, showing severity, requirement ID, kind, location (present
-  coordinates only), message, remediation, citations and context. It is meant
-  for reading, not parsing.
+  wrapping, following <<canonical-text>>. Headers include conversion and
+  coverage when present; diagnostic blocks include disposition when present.
+  It is meant for reading, not parsing.
 
 All three show every diagnostic of every severity.
 

@@ -28,11 +28,15 @@ module LensCore
         ],
       }.freeze
 
+      COVERAGE_COUNTERS = %w[seen checked errors warnings infos].freeze
+
       module_function
 
       def render(report)
         lines = header(report)
         report.diagnostics.each { |d| lines.push("", *entry(d)) }
+        lines.map! { |line| canonical_line(line) }
+        lines.pop while lines.last == ""
         "#{lines.join("\n")}\n"
       end
 
@@ -41,13 +45,34 @@ module LensCore
          "profile #{report.profile.id}",
          *("Checked at #{report.to_h['timestamp']}" if report.timestamp),
          *conversion_line(report.conversion),
-         verdict(report)]
+         verdict(report),
+         *coverage_lines(report.coverage)]
       end
 
       def conversion_line(conversion)
         return [] unless conversion
 
         ["converted #{conversion.source_format} -> #{conversion.target_format}"]
+      end
+
+      def coverage_lines(coverage)
+        return [] unless coverage
+
+        rows = coverage.counts.sort_by do |name, _|
+          name.b
+        end.map do |name, counts|
+          counters = COVERAGE_COUNTERS.map do |key|
+            "#{key}=#{counts.fetch(key)}"
+          end
+          "  #{name}: #{counters.join(', ')}"
+        end
+        ["coverage (#{coverage.unit}):", *rows]
+      end
+
+      def canonical_line(line)
+        line.sub(/[ \t]+\z/, "").gsub(/[\u0000-\u001f\u007f-\u009f]/) do |char|
+          format('\\u%04x', char.ord)
+        end
       end
 
       def verdict(report)
@@ -72,8 +97,10 @@ module LensCore
         location ? ["  at #{place(location)}"] : []
       end
 
-      def message_lines(message)
-        message.each_line(chomp: true).map { |line| "  #{line}" }
+      def message_lines(message, prefix = "  ")
+        message.gsub(/\r\n?/, "\n").split("\n").map do |line|
+          "#{prefix}#{line}"
+        end
       end
 
       def disposition_line(disposition)
@@ -81,7 +108,9 @@ module LensCore
       end
 
       def remediation_line(remediation)
-        remediation ? ["  fix: #{remediation}"] : []
+        return [] unless remediation
+
+        message_lines(remediation, "  fix: ")
       end
 
       def citation_line(citation)

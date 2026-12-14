@@ -126,4 +126,129 @@ RSpec.describe LensCore::Renderers do
         .to include("  café — \"quoted\" # not a comment: yes\n  second line\n")
     end
   end
+
+  describe "canonical text" do
+    let(:ledger_document) do
+      document = fixture_hash("valid/ledger_report.json")
+      document["timestamp"] = "2026-10-23T09:30:00Z"
+      document["coverage"] = {
+        "unit" => "record", "counts" => {
+          "Z" => { "infos" => 0, "warnings" => 1, "errors" => 0,
+                   "checked" => 2, "seen" => 3 },
+          "A" => { "seen" => 5, "checked" => 4, "errors" => 2,
+                   "warnings" => 3, "infos" => 1 },
+        }
+      }
+      document["diagnostics"][0].merge!(
+        "remediation" => "Remove it.",
+        "citations" => [{ "uri" => "urn:example", "label" => "Example" }],
+        "context" => { "z" => 1, "a" => 2 },
+      )
+
+      document
+    end
+
+    it "normalizes message and remediation newlines and trailing whitespace" do
+      diagnostic = LensCore::Diagnostic.new(
+        severity: "info", kind: "k", requirement_id: "R",
+        message: "first \t\r\n\r\nsecond\rthird\n",
+        remediation: "one \r\ntwo\rthree\n"
+      )
+
+      expect(human.render(build_report([diagnostic])).b).to eq(<<~TEXT.b)
+        n 1, profile p
+        VALID: 0 errors, 0 warnings, 1 info
+
+        info  R  (k)
+          first
+
+          second
+          third
+          fix: one
+          fix: two
+          fix: three
+      TEXT
+    end
+
+    it "escapes controls while keeping Unicode and backslashes" do
+      diagnostic = LensCore::Diagnostic.new(
+        severity: "warning", kind: "k\nnext", requirement_id: "R\rX",
+        message: "café\\path\u0000\t\e\u007f\u0085\u009f",
+        remediation: "fix\bthis"
+      )
+
+      expect(human.render(build_report([diagnostic])).b).to eq(<<~'TEXT'.b)
+        n 1, profile p
+        VALID: 0 errors, 1 warning, 0 infos
+
+        warning  R\u000dX  (k\u000anext)
+          café\path\u0000\u0009\u001b\u007f\u0085\u009f
+          fix: fix\u0008this
+      TEXT
+    end
+
+    it "renders blank remediation lines as shown in the format specification" do
+      diagnostics = ["  ", "x\n\ny"].map do |remediation|
+        LensCore::Diagnostic.new(
+          severity: "info", kind: "k", requirement_id: "R",
+          message: "a", remediation: remediation
+        )
+      end
+      text = human.render(build_report(diagnostics))
+      fixes = text.lines.grep(/^  fix:/).join
+      format = File.read(File.expand_path("../../docs/diagnostics-v1.adoc",
+                                          __dir__))
+
+      expect(fixes).to eq("  fix:\n  fix: x\n  fix:\n  fix: y\n")
+      expect(format).to include("----\n#{fixes.lines.drop(1).join}----")
+    end
+
+    it "ends in one LF even when the final message has whitespace-only lines" do
+      diagnostic = LensCore::Diagnostic.new(
+        severity: "info", kind: "k", requirement_id: "R",
+        message: "m\n \t\r\n\n"
+      )
+
+      expect(human.render(build_report([diagnostic])).b).to eq(<<~TEXT.b)
+        n 1, profile p
+        VALID: 0 errors, 0 warnings, 1 info
+
+        info  R  (k)
+          m
+      TEXT
+    end
+
+    it "orders coverage names and counters and keeps ledger lines in place" do
+      expect(human.render(LensCore::Report.from_h(ledger_document)).b)
+        .to eq(<<~TEXT.b)
+          example-converter 1.0.0, profile example-conversion
+          Checked at 2026-10-23T09:30:00Z
+          converted emf -> svg
+          VALID: 0 errors, 1 warning, 0 infos
+          coverage (record):
+            A: seen=5, checked=4, errors=2, warnings=3, infos=1
+            Z: seen=3, checked=2, errors=0, warnings=1, infos=0
+
+          warning  conversion.unsupported-record  (conversion_loss)
+            at byte offset 64, record 2
+            An unsupported record was omitted from the output.
+            disposition: dropped
+            fix: Remove it.
+            see: Example urn:example
+            context: {"a":2,"z":1}
+        TEXT
+    end
+
+    it "shows an empty coverage heading without extra blank lines" do
+      document = build_report.to_h.merge(
+        "coverage" => { "unit" => "element", "counts" => {} },
+      )
+
+      expect(human.render(LensCore::Report.from_h(document)).b).to eq(<<~TEXT.b)
+        n 1, profile p
+        VALID: 0 errors, 0 warnings, 0 infos
+        coverage (element):
+      TEXT
+    end
+  end
 end

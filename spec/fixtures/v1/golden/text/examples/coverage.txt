@@ -1,0 +1,5 @@
+example-coverage-lens 1.0.0, profile example-chunk-profile
+VALID: 0 errors, 0 warnings, 0 infos
+coverage (chunk):
+  DATA: seen=3, checked=2, errors=1, warnings=1, infos=1
+  HEADER: seen=1, checked=1, errors=0, warnings=0, infos=0

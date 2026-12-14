@@ -1,0 +1,8 @@
+example-converter 1.0.0, profile example-conversion
+converted emf -> svg
+VALID: 0 errors, 1 warning, 0 infos
+
+warning  conversion.unsupported-record  (conversion_loss)
+  at byte offset 64, record 2
+  An unsupported record was omitted from the output.
+  disposition: dropped

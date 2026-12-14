@@ -1,0 +1,9 @@
+example-xml-lens 1.0.0, profile example-xml-profile
+INVALID: 1 error, 0 warnings, 0 infos
+
+error  XML-ATTR-001  (missing_attribute)
+  at line 12, column 4, /root/item[2]
+  Element is missing the required attribute.
+  fix: Add the required attribute.
+  see: https://example.org/specs/xml-profile/1.0#attributes
+  context: {"attribute":"id","element":"item"}

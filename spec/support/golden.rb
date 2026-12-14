@@ -29,6 +29,10 @@ module GoldenHelpers
     LensCore::Parsers::Json.parse(golden_bytes(entry))
   end
 
+  def golden_text_bytes(entry)
+    File.binread(File.join(GOLDEN_ROOT, entry.fetch("text").fetch("path")))
+  end
+
   def sha256(bytes)
     Digest::SHA256.hexdigest(bytes)
   end

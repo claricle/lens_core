@@ -187,6 +187,22 @@ RSpec.describe LensCore::Renderers do
       TEXT
     end
 
+    it "renders blank remediation lines as shown in the format specification" do
+      diagnostics = ["  ", "x\n\ny"].map do |remediation|
+        LensCore::Diagnostic.new(
+          severity: "info", kind: "k", requirement_id: "R",
+          message: "a", remediation: remediation
+        )
+      end
+      text = human.render(build_report(diagnostics))
+      fixes = text.lines.grep(/^  fix:/).join
+      format = File.read(File.expand_path("../../docs/diagnostics-v1.adoc",
+                                          __dir__))
+
+      expect(fixes).to eq("  fix:\n  fix: x\n  fix:\n  fix: y\n")
+      expect(format).to include("----\n#{fixes.lines.drop(1).join}----")
+    end
+
     it "ends in one LF even when the final message has whitespace-only lines" do
       diagnostic = LensCore::Diagnostic.new(
         severity: "info", kind: "k", requirement_id: "R",

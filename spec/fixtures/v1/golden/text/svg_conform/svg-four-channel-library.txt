@@ -1,0 +1,26 @@
+svg_conform 0.2.4, profile svg_1_1_full_static
+INVALID: 2 errors, 1 warning, 1 info
+
+error  svg11.document.css2  (validation)
+  at line 3, column 5, /svg/rect[1]
+  CSS 2 grammar error
+  fix: Apply available remediation
+  see: CSS 2 grammar https://www.w3.org/TR/2008/REC-CSS2-20080411/grammar.html
+  context: {"affects_content":false,"element":"rect","fixable":false,"remediable":true,"remediation_confidence":"manual_review","remediation_type":"unknown"}
+
+error  id_reference  (validity)
+  at line 3, column 5, /svg/rect[1]
+  Reference to a missing id
+  fix: Remove broken reference or containing element
+  context: {"affects_content":true,"element":"rect","fixable":false,"remediable":true,"remediation_confidence":"safe_removal","remediation_type":"remove"}
+
+warning  svg11.example.warning  (validation)
+  at line 3, column 5, /svg/rect[1]
+  A warning
+  fix: Apply available remediation
+  context: {"affects_content":false,"element":"rect","fixable":false,"remediable":true,"remediation_confidence":"manual_review","remediation_type":"unknown"}
+
+info  svg11.example.notice  (notice)
+  at line 3, column 5, /svg/rect[1]
+  An informational note
+  context: {"element":"rect"}

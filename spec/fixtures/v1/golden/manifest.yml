@@ -18,6 +18,10 @@ goldens:
     kind: file
     profile: svg_1_1_full_static
     fixture: spec/fixtures/profiles/svg_1_1_full_static/invalid/css-grammar.svg
+  text:
+    path: text/svg_conform/svg-1.1-invalid-grammar.txt
+    sha256: 14c35561075abd97967a751e3756c2877e091b34781b3b1d37efc9e621958b58
+  yaml_sha256: dc9a84d7834e5dab965050d330fd762750678e388899a8adb7701fc4859a66a6
 - path: svg_conform/svg-2-external-reference.json
   sha256: bad5d5ba04ec951efaca17456afabd53fd261158f6dcae8e5b7736c58db53274
   producer: svg_conform
@@ -30,6 +34,10 @@ goldens:
     kind: file
     profile: svg_2_secure_static
     fixture: spec/fixtures/profiles/svg_2_secure_static/invalid/http.svg
+  text:
+    path: text/svg_conform/svg-2-external-reference.txt
+    sha256: 54ae2ef8fe4d61ef4ccb30077f2d6b60603f000db1e60e67e810db6d2df83c52
+  yaml_sha256: 41339219a1e642ee38377dc4ecdff9ec422c94236b458eb0c35ca8bb9355491b
 - path: svg_conform/svg-four-channel-library.json
   sha256: 705d784cfac763b74c6d240dcc55bf01b68e84068ee59461706bc93415573a9f
   producer: svg_conform
@@ -41,6 +49,10 @@ goldens:
   lens_core_contract_commit: 98c21c82bc97e3c8c4038048acdcec4a177c5f7c
   export:
     kind: four_channel
+  text:
+    path: text/svg_conform/svg-four-channel-library.txt
+    sha256: b89e6a1c2b6d94b6584d34925f5c740487f78c56ad3431439cc43a13ba02b3f6
+  yaml_sha256: b7e97ce52c298ea2b3b313969d3cf8e735c67f45d05d64c0001742c93e8fc8b4
 - path: examples/xml-location.json
   sha256: 36be7984ef522c06f99c16542c3ec9a831fb48397acc9e820f0688a37cb31a49
   producer: example-xml-lens
@@ -48,6 +60,10 @@ goldens:
   schema_version: 1
   source: hand-written format-neutral example (xml location form)
   lens_core_contract_commit: 98c21c82bc97e3c8c4038048acdcec4a177c5f7c
+  text:
+    path: text/examples/xml-location.txt
+    sha256: 07e3b3b44352837555ffd7d270c08cc6c0464866a2d4dbc61006255672009e77
+  yaml_sha256: 56429bc3be801da9a6b7d5949d11d3de6ce7f0aa48f613d48cf707e3857e082a
 - path: examples/binary-location.json
   sha256: dcf60bf873f89df25c3adfa80a45248957e0b0bc22096fca8f4476314d8670bd
   producer: example-binary-lens
@@ -56,3 +72,29 @@ goldens:
   source: hand-written format-neutral contract example (binary location form); not
     PNG, EMF or PostScript evidence
   lens_core_contract_commit: 98c21c82bc97e3c8c4038048acdcec4a177c5f7c
+  text:
+    path: text/examples/binary-location.txt
+    sha256: aa27226429b0d5e2a9e012cc39c3126eb0b27518e040fa329a99564ad43020f3
+  yaml_sha256: 905424eaf882ce4795ad4e45e4729bdcd5d71b487df8e071a56f25b4f0d271a9
+- path: examples/ledger.json
+  sha256: 4f9b06e9d65ab53bf92686822084a2f619a98a9fc0d06b4dddd61706b9be6674
+  producer: example-converter
+  producer_version: 1.0.0
+  schema_version: 1
+  source: spec/fixtures/v1/valid/ledger_report.json
+  lens_core_contract_commit: 5579298bfddc194194b483f47ca4a5c7377560c1
+  text:
+    path: text/examples/ledger.txt
+    sha256: 8008e907894a0a7b617616fd9ceaf3ca4317f17ca2ba8bc7af413f93f49a0f72
+  yaml_sha256: 81db9e3cdfd9edd1ca7fd75ed116d65eb98dc6474aadffd9c041347f56bde161
+- path: examples/coverage.json
+  sha256: a2e498a6fcd4c73eb8d410ebc6fa7c33e6e41b1dfa4866fccbc326911078fde5
+  producer: example-coverage-lens
+  producer_version: 1.0.0
+  schema_version: 1
+  source: spec/fixtures/v1/valid/coverage_report.json
+  lens_core_contract_commit: 5579298bfddc194194b483f47ca4a5c7377560c1
+  text:
+    path: text/examples/coverage.txt
+    sha256: 1f2529ea0e63e5757bc4b27cf750d26213c7cbe3448a878da338342b5c1b19a4
+  yaml_sha256: 6d625fac531ce29c7a6d85b799cbeda99c066e0fe3f1250903f90298d385e34f

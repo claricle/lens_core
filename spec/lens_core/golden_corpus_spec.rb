@@ -28,7 +28,19 @@ RSpec.describe "golden corpus" do # rubocop:disable RSpec/DescribeClass
 
       expect(golden_entries.map { |e| e["path"] }).to match_array(on_disk)
       expect(golden_entries.map { |e| File.basename(e["path"]) })
-        .to include(*svg_names, "xml-location.json", "binary-location.json")
+        .to include(*svg_names, "xml-location.json", "binary-location.json",
+                    "ledger.json", "coverage.json")
+    end
+
+    it "lists exactly one text golden for each JSON golden" do
+      root = GoldenHelpers::GOLDEN_ROOT
+      on_disk = Dir[File.join(root, "**", "*.txt")].map do |path|
+        path.delete_prefix("#{root}/")
+      end
+      paths = golden_entries.map { |entry| entry.fetch("text").fetch("path") }
+
+      expect(paths).to match_array(on_disk)
+      expect(paths.uniq.size).to eq(golden_entries.size)
     end
 
     it "records provenance for every entry and a producer commit for SVG" do
@@ -65,6 +77,33 @@ RSpec.describe "golden corpus" do # rubocop:disable RSpec/DescribeClass
         bytes = golden_bytes(entry)
 
         expect(json.render(golden_report(entry)).b).to eq(bytes)
+      end
+    end
+
+    it "matches the text bytes and their recorded SHA-256" do
+      golden_entries.each do |entry|
+        bytes = golden_text_bytes(entry)
+
+        aggregate_failures(entry.fetch("path")) do
+          expect(sha256(bytes)).to eq(entry.fetch("text").fetch("sha256"))
+          expect(LensCore::Renderers::Human.render(golden_report(entry)).b)
+            .to eq(bytes)
+        end
+      end
+    end
+
+    it "pins YAML bytes by SHA-256 and preserves them through parsing" do
+      golden_entries.each do |entry|
+        bytes = LensCore::Renderers::Yaml.render(golden_report(entry)).b
+        report = LensCore::Parsers::Yaml.parse(bytes)
+
+        aggregate_failures(entry.fetch("path")) do
+          expect(sha256(bytes)).to eq(entry.fetch("yaml_sha256"))
+          expect(LensCore::Renderers::Yaml.render(report).b).to eq(bytes)
+          expect(json.render(report).b).to eq(golden_bytes(entry))
+          expect(LensCore::Renderers::Human.render(report).b)
+            .to eq(golden_text_bytes(entry))
+        end
       end
     end
 

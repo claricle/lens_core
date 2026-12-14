@@ -1,0 +1,11 @@
+example-binary-lens 1.0.0, profile example-binary-profile
+INVALID: 1 error, 0 warnings, 1 info
+
+error  BIN-CRC-001  (bad_checksum)
+  at byte offset 64, length 4, record 2, HDR
+  Record checksum does not match.
+  context: {"actual":"0x0BADF00D","expected":"0xDEADBEEF"}
+
+info  BIN-PAD-003  (padding_note)
+  at byte offset 128
+  Trailing padding was ignored.

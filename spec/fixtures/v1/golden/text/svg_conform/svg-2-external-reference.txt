@@ -1,0 +1,8 @@
+svg_conform 0.2.4, profile svg_2_secure_static
+INVALID: 1 error, 0 warnings, 0 infos
+
+error  svg2.secure_static.external_reference  (reference_violation)
+  External reference not allowed in href: 'http://example.com/a.png' (network resource is not allowed)
+  fix: Remove broken reference or containing element
+  see: SVG 2 CR, secure static mode https://www.w3.org/TR/2026/CR-SVG2-20261006/conform.html#secure-static-mode
+  context: {"affects_content":true,"data":{"attribute":"href","citation":"https://www.w3.org/TR/2026/CR-SVG2-20261006/conform.html#secure-static-mode","reason":"network resource is not allowed","reference_type":"ExternalUrlReference"},"element":"image","fixable":false,"remediable":true,"remediation_confidence":"safe_removal","remediation_type":"remove"}

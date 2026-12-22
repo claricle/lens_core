@@ -19,7 +19,9 @@ on:
 # needs contents:write (git tag push) and id-token:write (OIDC Trusted Publishing).
 permissions:
   contents: write
+  packages: write
   id-token: write
+  pull-requests: write
 
 concurrency:
   group: release

@@ -18,7 +18,7 @@ RSpec.describe LensCore::Report do
 
   describe "versions" do
     it "exposes the gem version and the schema version separately" do
-      expect([LensCore::VERSION, LensCore::SCHEMA_VERSION]).to eq(["0.1.0", 1])
+      expect([LensCore::VERSION, LensCore::SCHEMA_VERSION]).to eq(["0.1.1", 1])
       expect(report.schema_version).to eq(1)
     end
 

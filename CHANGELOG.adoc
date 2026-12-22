@@ -3,7 +3,7 @@
 All notable changes are listed here. The schema version and the gem version
 are separate; see link:docs/versioning.adoc[docs/versioning.adoc].
 
-== Unreleased
+== 0.1.1 (2026-12-22)
 
 Schema version stays `1`. These members are additive:
 

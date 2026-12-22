@@ -2,7 +2,7 @@
 
 module LensCore
   # Gem version.
-  VERSION = "0.1.0"
+  VERSION = "0.1.1"
 
   # Major version of the wire format this gem reads and writes. It is the
   # value of the `schema_version` member and is independent of VERSION.

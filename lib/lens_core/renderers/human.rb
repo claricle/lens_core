@@ -18,15 +18,20 @@ module LensCore
     #     context: {"key":"value"}
     module Human
       # How each coordinate reads, in display order.
-      PLACES = {
-        "xml" => [["line", "line "], ["column", "column "], ["path", ""]],
-        "binary" => [
-          ["byte_offset", "byte offset "],
-          ["byte_length", "length "],
-          ["record_index", "record "],
-          ["record_type", ""],
-        ],
-      }.freeze
+      #
+      # GLOBAL READ-ONLY: deep-frozen with Ractor.make_shareable — a plain
+      # +freeze+ leaves the pairs inside mutable, and therefore unshareable.
+      PLACES = Ractor.make_shareable(
+        {
+          "xml" => [["line", "line "], ["column", "column "], ["path", ""]],
+          "binary" => [
+            ["byte_offset", "byte offset "],
+            ["byte_length", "length "],
+            ["record_index", "record "],
+            ["record_type", ""],
+          ],
+        },
+      )
 
       COVERAGE_COUNTERS = %w[seen checked errors warnings infos].freeze
 

@@ -5,7 +5,10 @@ require "json"
 module LensCore
   # The normative JSON Schema shipped with the gem.
   module Schema
-    PATH = File.expand_path("../../schemas/lens-diagnostics-v1.json", __dir__)
+    # GLOBAL READ-ONLY: frozen so that a worker Ractor can read the path and
+    # parse the shipped schema itself.
+    PATH = File.expand_path("../../schemas/lens-diagnostics-v1.json",
+                            __dir__).freeze
 
     module_function
 

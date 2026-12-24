@@ -9,15 +9,22 @@ module LensCore
   #   binary  byte_offset, byte_length, record_index (0-based), record_type
   class Location < Node
     TYPES = %w[xml binary].freeze
-    FIELDS = {
-      "xml" => %w[line column path],
-      "binary" => %w[byte_offset byte_length record_index record_type],
-    }.freeze
-    MEMBERS = (["type"] + FIELDS.values.flatten).freeze
-    MINIMUMS = {
-      "line" => 1, "column" => 1,
-      "byte_offset" => 0, "byte_length" => 0, "record_index" => 0
-    }.freeze
+    # GLOBAL READ-ONLY: the coordinate fields by location type, deep-frozen
+    # with Ractor.make_shareable so that every Ractor can read them (a plain
+    # +freeze+ leaves the field arrays mutable, and therefore unshareable).
+    FIELDS = Ractor.make_shareable(
+      {
+        "xml" => %w[line column path],
+        "binary" => %w[byte_offset byte_length record_index record_type],
+      },
+    )
+    MEMBERS = Ractor.make_shareable(["type"] + FIELDS.values.flatten)
+    MINIMUMS = Ractor.make_shareable(
+      {
+        "line" => 1, "column" => 1,
+        "byte_offset" => 0, "byte_length" => 0, "record_index" => 0
+      },
+    )
 
     attr_reader :type, :coordinates
 

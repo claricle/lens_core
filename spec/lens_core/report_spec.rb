@@ -17,9 +17,18 @@ RSpec.describe LensCore::Report do
   end
 
   describe "versions" do
+    let(:version_source) do
+      File.read(File.expand_path("../../lib/lens_core/version.rb", __dir__))
+    end
+
     it "exposes the gem version and the schema version separately" do
-      expect([LensCore::VERSION, LensCore::SCHEMA_VERSION]).to eq(["0.1.2", 1])
-      expect(report.schema_version).to eq(1)
+      # Derive both values from version.rb instead of storing a copy: a
+      # version bump edits version.rb alone and this spec stays green.
+      expect(LensCore::VERSION)
+        .to eq(version_source[/^\s*VERSION\s*=\s*"([^"]+)"/, 1])
+      expect(LensCore::SCHEMA_VERSION)
+        .to eq(version_source[/^\s*SCHEMA_VERSION\s*=\s*(\d+)/, 1].to_i)
+      expect(report.schema_version).to eq(LensCore::SCHEMA_VERSION)
     end
 
     it "has no runtime dependencies and loads in a clean process" do

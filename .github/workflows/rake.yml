@@ -21,6 +21,9 @@ jobs:
   rake:
     uses: metanorma/ci/.github/workflows/generic-rake.yml@main
     with:
+      # Drop the Windows-only mswin-4.1 row: its native toolchain cannot
+      # build the gem stack under MSVC (metanorma/ci#623).
+      excluded-rubies: '["mswin-4.1"]'
       # No tests-passed / do-release cascade: generic-rake.yml declares its
       # own `permissions: contents: read`, so the caller's grant cannot reach
       # the repository_dispatch step and a GITHUB_TOKEN dispatch 403s with
